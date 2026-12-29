@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trình duyệt</title>
+<style>
+:root{color-scheme:light;--strip:#dee1e6;--bar:#fff;--field:#f1f3f4;--ink:#202124;--mute:#5f6368;--blue:#1a73e8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--strip:#202124;--bar:#35363a;--field:#202124;--ink:#e8eaed;--mute:#9aa0a6;--blue:#8ab4f8}}
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,Roboto,sans-serif}
+html,body{height:100%;overflow:hidden;background:var(--strip);color:var(--ink)}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header,footer{background:var(--bar);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+header{padding:8px 12px;position:relative}
+footer{display:flex;justify-content:space-around;align-items:center;padding:4px 0 max(4px,env(safe-area-inset-bottom));border-top:1px solid #8883}
+button{border:0;background:none;color:var(--mute);min-width:40px;height:40px;border-radius:20px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+button:active{background:#8883}
+button:disabled{opacity:.35}
+.i{width:22px;height:22px;pointer-events:none}
+#omni{display:flex;align-items:center;height:44px;border-radius:22px;background:var(--field);padding:0 2px}
+input{flex:1;min-width:0;border:0;background:var(--field);color:var(--ink);font-size:16px;outline:0;height:40px;border-radius:20px;padding:0 14px}
+#url{padding:0 2px;text-align:center}
+#url:focus{text-align:left}
+#count{width:22px;height:22px;border:2px solid currentColor;border-radius:6px;font:700 11px/18px system-ui;text-align:center}
+#prog{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--blue);display:none}
+#prog.on{display:block;animation:load 6s cubic-bezier(.1,.7,.2,1) forwards}
+@keyframes load{to{width:92%}}
+main{flex:1;position:relative;background:#fff;min-height:0}
+iframe,.page{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#home{background:var(--bar);text-align:center;padding:12vh 20px}
+#home h1{font-weight:500;margin-bottom:24px}
+#q{width:100%;max-width:520px;height:52px;border-radius:26px;box-shadow:0 1px 6px #0003}
+#links{margin-top:28px;display:flex;justify-content:center;gap:12px}
+#links button{flex-direction:column;gap:6px;width:76px;height:auto;border-radius:12px;padding:6px 0;font-size:12px}
+#links b{width:48px;height:48px;border-radius:50%;background:var(--field);color:var(--ink);font:600 20px/48px system-ui;pointer-events:none}
+#links span{pointer-events:none}
+#tabsview{position:fixed;inset:0;z-index:20;background:var(--strip);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px 90px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{height:180px;border-radius:14px;background:var(--bar);border:2px solid transparent;padding:4px;display:flex;flex-direction:column}
+.card.on{border-color:var(--blue)}
+.card div{display:flex;align-items:center;font-size:12px;padding-left:8px}
+.card span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card p{flex:1;border-radius:8px;background:var(--field);display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--mute)}
+#tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--bar)}
+#tabbar button{color:var(--blue);padding:0 12px}
+#menu{position:fixed;right:10px;bottom:calc(56px + env(safe-area-inset-bottom));z-index:15;background:var(--bar);border-radius:14px;box-shadow:0 4px 24px #0005;width:230px;overflow:hidden}
+#menu button{width:100%;justify-content:flex-start;border-radius:0;padding:0 18px;height:46px;color:var(--ink)}
+#err,#oom{overflow:auto;-webkit-overflow-scrolling:touch}
+#err{color:#404040;-webkit-text-size-adjust:100%}
+.wrap{max-width:1040px;margin:auto;padding:24px 7%}
+#err h1{font-size:clamp(28px,6.3vw,60px);font-weight:300;line-height:1.15;color:#333}
+#code{display:inline-block;vertical-align:middle;font-size:12px;letter-spacing:0;background:#d9d9d9;border-radius:99px;padding:3px 9px;margin-left:8px;font-weight:500}
+#err p{font-size:14px;line-height:1.6;margin-top:6px}
+#err a{color:#2f7bbf;text-decoration:none}
+#flow{display:flex;justify-content:center;background:#ececec;box-shadow:inset 0 4px 8px -5px #0004,inset 0 -4px 8px -5px #0004;padding:28px 2% 24px;text-align:center}
+.node{flex:1;max-width:320px;min-width:0;position:relative;overflow-wrap:anywhere}
+.ico{position:relative;height:74px;display:flex;align-items:flex-end;justify-content:center}
+.ico svg{height:100%;max-width:100%;fill:#999}
+.ico i{position:absolute;bottom:-8px;left:50%;margin-left:-15px;width:30px;height:30px;border-radius:50%;background:#9bca3e;color:#fff;font:bold 17px/30px sans-serif;font-style:normal}
+.node small{display:block;font-size:12px;margin:18px 0 8px}
+.node span{display:block;font-size:clamp(15px,3.4vw,24px);font-weight:300;color:#999}
+.node b{display:block;font-weight:400;font-size:clamp(15px,3.4vw,24px);color:#9bca3e}
+.node.bad i{background:#bd2426}
+.node.bad b{color:#bd2426}
+.node.bad span{color:#2f7bbf}
+.node.bad:after{content:"";position:absolute;left:50%;bottom:-24px;margin-left:-14px;border:14px solid transparent;border-top:0;border-bottom-color:#fff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#err h2{font-size:clamp(19px,4vw,30px);font-weight:300}
+#foot{border-top:1px solid #e5e5e5;text-align:center;font-size:12px;margin-top:24px;padding-top:10px}
+#ip{border:0;font-size:12px;color:#2f7bbf;height:auto;min-width:0}
+#oom{background:var(--bar);padding:14vh 32px}
+#oom div{max-width:480px;margin:auto}
+#oom big{font-size:56px;color:var(--mute)}
+#oom h2{font-weight:500;margin:16px 0 10px}
+#oom p{color:var(--mute);font-size:15px;line-height:1.6;margin-bottom:8px}
+#oom button{display:block;margin:24px 0 0 auto;background:var(--blue);color:var(--bar);font-size:14px;padding:0 20px}
+.zone{position:absolute;bottom:0;width:70px;height:70px;z-index:5;touch-action:manipulation}
+[hidden]{display:none!important}
+*{-webkit-tap-highlight-color:transparent}
+#home,#site,.zone{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;outline:0}
+#reload:active{background:none}
+#reload.press{background:#8884}
+.sep:before{content:" • "}
+@media(max-width:719px){
+.wrap{padding:24px 6%}
+#err h1{font-size:34px}
+#code{display:table;margin:10px 0 2px}
+#flow{display:block;padding:4px 6%;text-align:left}
+.node{display:grid;grid-template-columns:76px 1fr;column-gap:22px;align-content:center;max-width:none;padding:18px 0}
+.node+.node{border-top:1px solid #d9d9d9}
+.node .ico{grid-row:1/4;align-self:center;height:54px}
+.ico i{text-align:center;width:26px;height:26px;margin-left:-13px;font-size:14px;line-height:26px}
+.node small{margin:0}
+.node span,.node b{font-size:19px;line-height:1.3}
+.node.bad:after{display:none}
+.cols{grid-template-columns:1fr;gap:18px}
+#err h2{font-size:24px}
+.sep{display:block;height:6px}
+.sep:before{content:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div id="omni">
+    <button id="site" aria-label="Thông tin trang"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h10M19 8h1M4 16h1M10 16h10M17 6v4M7 14v4"/></svg></button>
+    <input id="url" placeholder="Tìm kiếm hoặc nhập URL" autocapitalize="off" autocomplete="off" enterkeyhint="go">
+    <button id="reload" aria-label="Tải lại"></button>
+  </div>
+  <div id="prog"></div>
+</header>
+<main id="main">
+  <div class="page" id="home">
+    <h1>Tìm kiếm</h1>
+    <input id="q" placeholder="Nhập nội dung cần tìm" enterkeyhint="search">
+    <div id="links">
+      <button data-u="https://www.wikipedia.org"><b>W</b><span>Wikipedia</span></button>
+      <button data-u="https://www.bing.com"><b>B</b><span>Bing</span></button>
+      <button data-u="https://example.com"><b>E</b><span>Example</span></button>
+    </div>
+  </div>
+  <div class="page" id="err" hidden>
+    <div class="wrap">
+      <h1><em id="title" style="font-style:normal"></em><span id="code"></span></h1>
+      <p>Visit <a>cloudflare.com</a> for more information.</p>
+      <p id="time"></p>
+    </div>
+    <div id="flow"><div class="node" id="n0"><div class="ico"><svg viewBox="0 0 120 100"><rect width="120" height="100" rx="10"/><path fill="#ececec" d="M9 28h102v63H9z"/><g fill="#ececec"><circle cx="17" cy="14" r="5"/><circle cx="31" cy="14" r="5"/><path d="M42 10h68v8H42z"/></g></svg><i></i></div><small>You</small><span>Browser</span><b></b></div><div class="node" id="n1"><div class="ico"><svg viewBox="0 0 180 96"><circle cx="34" cy="68" r="24"/><circle cx="92" cy="40" r="38"/><circle cx="146" cy="66" r="26"/><path d="M34 56h112v36H34z"/></svg><i></i></div><small id="colo"></small><span>Cloudflare</span><b></b></div><div class="node" id="n2"><div class="ico"><svg viewBox="0 0 120 100"><path d="M24 4h72q7 0 9 7l13 52v27q0 8-8 8H10q-8 0-8-8V63L15 11q2-7 9-7z"/><path fill="#ececec" d="M11 64h98v9H11z"/><circle fill="#ececec" cx="100" cy="85" r="5"/></svg><i></i></div><small id="host"></small><span>Host</span><b></b></div></div>
+    <div class="wrap">
+      <div class="cols"><div><h2>What happened?</h2><p id="what"></p></div><div><h2>What can I do?</h2><p id="todo"></p></div></div>
+      <div id="foot">Cloudflare Ray ID: <strong id="ray"></strong><span class="sep"></span>Your IP: <button id="ip"></button><span class="sep"></span>Performance &amp; security by <a>Cloudflare</a></div>
+    </div>
+  </div>
+  <div class="page" id="oom" hidden><div>
+    <big>☹</big><h2>Trang này đã gặp sự cố</h2>
+    <p>Trình duyệt không đủ bộ nhớ để tiếp tục hiển thị trang web này.</p>
+    <p>Mã lỗi: Out of Memory</p>
+    <button id="again">Tải lại</button>
+  </div></div>
+  <div class="zone" id="zl" style="left:0"></div>
+  <div class="zone" id="zr" style="right:0"></div>
+</main>
+<footer>
+  <button id="back" aria-label="Quay lại"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="fwd" aria-label="Tiến"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="plus" aria-label="Tab mới"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="tabs" aria-label="Các tab"><span id="count">1</span></button>
+  <button id="more" aria-label="Menu"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+</footer>
+<div id="menu" hidden>
+  <button data-a="new">Tab mới</button><button data-a="reload">Tải lại</button>
+  <button data-a="out">Mở trong tab thật</button><button data-a="closeall">Đóng tất cả tab</button>
+</div>
+<div id="tabsview" hidden><div id="cards"></div>
+  <div id="tabbar"><button id="tnew">Tab mới</button><button id="done">Xong</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=[];let cur,armed=false;
+const colo='Hong Kong'; // dùng khi không dò được
+const CITY={HKG:'Hong Kong',SIN:'Singapore',HAN:'Hanoi',SGN:'Ho Chi Minh City',DAD:'Da Nang',BKK:'Bangkok',TPE:'Taipei',NRT:'Tokyo',KIX:'Osaka',ICN:'Seoul'};
+/* Hỏi Cloudflare xem máy này đang kết nối qua trạm nào: ưu tiên chính web đó, không được thì hỏi cloudflare.com */
+async function near(u){
+  const get=h=>fetch('https://'+h+'/cdn-cgi/trace',{cache:'no-store'}).then(r=>r.text()).then(x=>(x.match(/^colo=([A-Z]{3})/m)||[])[1]).catch(()=>null);
+  let main=null;get('cloudflare.com').then(c=>main=c);
+  const c=await Promise.race([get(new URL(u).hostname),new Promise(r=>setTimeout(r,2000,null))])||main;
+  return c?CITY[c]||c:colo;
+}
+
+let myIp='';
+fetch('https://cloudflare.com/cdn-cgi/trace').then(r=>r.text()).then(x=>myIp=(x.match(/^ip=(.+)$/m)||[])[1]||'').catch(()=>{});
+function newTab(){
+  const f=document.createElement('iframe');
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups');
+  f.hidden=true;$('main').appendChild(f);
+  const t={f,h:[''],i:0,load:false,err:null,timer:0,troll:false};
+  f.onload=()=>{if(t.load&&!t.troll){t.load=false;clearTimeout(t.timer);render()}};
+  tabs.push(t);cur=t;render();
+}
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
+function toUrl(v){
+  v=v.trim();if(!v)return'';
+  if(/^https?:\/\//i.test(v))return v;
+  return /^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(v)?'https://'+v:'https://www.bing.com/search?q='+encodeURIComponent(v);
+}
+function go(v){
+  const u=toUrl(v);if(!u)return;
+  cur.h=cur.h.slice(0,cur.i+1);cur.h.push(u);cur.i++;
+  document.activeElement.blur();open(cur);
+}
+function stop(t){clearTimeout(t.timer);clearTimeout(t.oom);t.err=null;t.troll=false}
+function open(t){
+  stop(t);
+  const u=t.h[t.i];
+  t.load=!!u;
+  if(!u){t.f.src='about:blank';return render()}
+  t.f.src=u;
+  t.timer=setTimeout(()=>{t.load=false;render()},8000);
+  if(armed){armed=false;t.oom=setTimeout(()=>{stop(t);t.load=false;t.troll=true;t.f.src='about:blank';t.err={oom:true,host:host(u)};render()},6000)}
+  render();
+}
+/* [tiêu đề, mã, chỗ bị lỗi, chuyện gì xảy ra, làm gì, thời gian chờ] */
+const E={
+  521:['Web server is down',521,2,'The web server is not returning a connection. As a result, the web page is not displaying.','Please try again in a few minutes.',3000],
+  522:['Connection timed out',522,2,"The initial connection between Cloudflare's network and the origin web server timed out. As a result, the web page can not be displayed.",'Please try again in a few minutes.',6000],
+  503:['Service temporarily unavailable',503,2,'The web server is temporarily unable to service your request due to high load.','Please wait a few minutes and try again.',8000]
+};
+const clock=()=>new Date().toISOString().slice(0,19).replace('T',' ')+' UTC';
+function crash(t,k){
+  if(t.troll)return;
+  if(!t.h[t.i]){t.h.splice(t.i+1);t.h.push('https://www.bing.com');t.i++}
+  stop(t);t.troll=true;
+  let place=colo;near(t.h[t.i]).then(v=>place=v);t.load=true;t.f.src='about:blank';render();
+  $('reload').classList.add('press');setTimeout(()=>$('reload').classList.remove('press'),250);
+  t.timer=setTimeout(()=>{
+    t.load=false;
+    t.err={k,place,host:host(t.h[t.i]),time:clock(),
+      ray:[...Array(16)].map(()=>(Math.random()*16|0).toString(16)).join('')};
+    render();
+  },E[k][5]);
+}
+const RELOAD='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12a7 7 0 1 1-2.1-5M18 3v4.5h-4.500"/></svg>';
+const STOP='<svg class="i" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const titleOf=t=>t.err?t.err.host+(t.err.oom?'':' | '+t.err.k+': '+E[t.err.k][0]):t.h[t.i]?host(t.h[t.i]):'Tab mới';
+function render(){
+  const u=cur.h[cur.i];
+  document.title=titleOf(cur);
+  $('count').textContent=tabs.length;
+  $('cards').textContent='';
+  tabs.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='card'+(t===cur?' on':'');
+    d.innerHTML='<div><span></span><button aria-label="Đóng">×</button></div><p></p>';
+    d.querySelector('span').textContent=titleOf(t);
+    d.querySelector('p').textContent=(t.h[t.i]?host(t.h[t.i])[0]:'+').toUpperCase();
+    d.querySelector('button').onclick=e=>{e.stopPropagation();close(t)};
+    d.onclick=()=>{cur=t;$('tabsview').hidden=true;render()};
+    $('cards').appendChild(d);
+    t.f.hidden=t!==cur||!t.h[t.i]||!!t.err||t.troll;
+  });
+  if(document.activeElement!==$('url'))$('url').value=u?host(u):'';
+  $('home').hidden=!!u;
+  const x=cur.err;
+  $('err').hidden=!x||x.oom;
+  $('oom').hidden=!x||!x.oom;
+  if(x&&!x.oom){
+    const [title,code,bad,what,todo]=E[x.k];
+    $('title').textContent=title;$('code').textContent='Error code '+code;
+    $('what').textContent=what;$('todo').textContent=todo;
+    $('time').textContent=x.time;$('ray').textContent=x.ray;
+    $('host').textContent=x.host;$('colo').textContent=x.place;
+    $('ip').textContent='Click to reveal';
+    [0,1,2].forEach(n=>{const d=$('n'+n),b=n===bad;d.classList.toggle('bad',b);d.querySelector('i').textContent=b?'✕':'✓';d.querySelector('b').textContent=b?'Error':'Working'});
+  }
+  $('back').disabled=cur.i<1;
+  $('fwd').disabled=cur.i>=cur.h.length-1;
+  $('prog').classList.toggle('on',cur.load);
+  $('reload').innerHTML=cur.load?STOP:RELOAD;
+}
+function close(t){
+  stop(t);t.f.remove();
+  const n=tabs.indexOf(t);tabs.splice(n,1);
+  if(!tabs.length)return newTab();
+  if(t===cur)cur=tabs[Math.max(0,n-1)];
+  render();
+}
+$('back').onclick=()=>{cur.i--;open(cur)};
+$('fwd').onclick=()=>{cur.i++;open(cur)};
+for(const i of [$('url'),$('q')])i.onkeydown=e=>{if(e.key==='Enter'){const v=i.value;$('q').value='';go(v)}};
+$('url').onfocus=e=>{const i=e.target;i.value=cur.h[cur.i];setTimeout(()=>i.select())};
+$('url').onblur=e=>{const u=cur.h[cur.i];e.target.value=u?host(u):''};
+$('plus').onclick=$('tnew').onclick=()=>{$('tabsview').hidden=true;newTab()};
+$('tabs').onclick=()=>$('tabsview').hidden=false;
+$('done').onclick=()=>$('tabsview').hidden=true;
+$('more').onclick=e=>{e.stopPropagation();$('menu').hidden=!$('menu').hidden};
+document.addEventListener('click',()=>$('menu').hidden=true);
+$('menu').onclick=e=>{
+  const a=e.target.dataset.a,u=cur.h[cur.i];
+  if(a==='new')newTab();
+  if(a==='reload')open(cur);
+  if(a==='out'&&u)window.open(u,'_blank','noopener');
+  if(a==='closeall'){tabs.splice(0).forEach(t=>{stop(t);t.f.remove()});newTab()}
+};
+$('links').onclick=e=>{if(e.target.dataset.u)go(e.target.dataset.u)};
+
+/* Bí mật 1: giữ nút ⟳ khoảng 1 giây = lần mở trang tiếp theo sẽ sập */
+let hold,held=false;
+const r=$('reload');
+r.onpointerdown=()=>{held=false;hold=setTimeout(()=>{held=true;armed=true},900)};
+r.onpointerup=r.onpointerleave=r.onpointercancel=()=>clearTimeout(hold);
+r.oncontextmenu=e=>e.preventDefault();
+r.onclick=()=>{
+  if(held){held=false;return}
+  if(cur.load&&!cur.troll){clearTimeout(cur.timer);cur.load=false;return render()}
+  open(cur);
+};
+
+/* Chạm 3 lần nhanh */
+function triple(el,k,any){
+  let taps=[];
+  el.addEventListener('click',e=>{
+    if(!any&&e.target.closest('button,input'))return;
+    const n=Date.now();taps=taps.filter(x=>n-x<1200);taps.push(n);
+    if(taps.length>2){taps=[];crash(cur,k)}
+  });
+}
+triple($('zl'),503);      // góc dưới trái: 503
+triple($('home'),503);    // trang chủ: 503
+triple($('zr'),521);      // góc dưới phải: lỗi 521
+triple($('site'),522,true);  // nút bên trái thanh địa chỉ: 522
+$('again').onclick=()=>open(cur);
+$('ip').onclick=()=>$('ip').textContent=myIp||'113.161.'+(Math.random()*254+1|0)+'.'+(Math.random()*254+1|0);
+newTab();
+</script>
+</body>
+</html>
